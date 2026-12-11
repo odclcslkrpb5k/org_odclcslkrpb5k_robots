@@ -1,0 +1,1 @@
+sed -i 's/if (it.standing) it.copy(x = it.home.x, y = it.home.y, awake = false) else it/it.copy(x = it.home.x, y = it.home.y, awake = false, poppedAt = null)/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/World.kt

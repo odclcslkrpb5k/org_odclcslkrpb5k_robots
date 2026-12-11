@@ -1,0 +1,201 @@
+package org.odclcslkrpb5k.robots.core
+
+/**
+ * A picture as rows of characters, one per pixel, each looked up in a palette ('.' is clear). The
+ * game's art is these grids and nothing else: original by construction, tiny, and checked by a test
+ * (every row the same width, every character a color).
+ */
+class Sprite(val name: String, val rows: List<String>) {
+    val width: Int = rows.firstOrNull()?.length ?: 0
+    val height: Int = rows.size
+
+    /** ARGB per pixel, row by row, with [palette]. */
+    fun pixels(palette: Map<Char, Int>): IntArray =
+        IntArray(width * height) { i -> palette.getValue(rows[i / width][i % width]) }
+}
+
+/** Every picture in the game, and their colors. */
+object Sprites {
+    /** The colors every sprite may use; a robot's 'C' and 'D' come from its [Paint]. */
+    val BASE: Map<Char, Int> =
+        mapOf(
+            '.' to 0x00000000,
+            'W' to 0xFFFFFFFF.toInt(),
+            'K' to 0xFF212121.toInt(), // outline
+            'E' to 0xFF101010.toInt(), // visor
+            'G' to 0xFF9E9E9E.toInt(), // legs
+            'C' to 0xFFE53935.toInt(),
+            'D' to 0xFFB71C1C.toInt(),
+        )
+
+    /** A robot's body color and its shade, by [Paint]. */
+    fun colors(paint: Paint): Pair<Int, Int> =
+        when (paint) {
+            Paint.RED -> 0xFFE53935.toInt() to 0xFFB71C1C.toInt()
+            Paint.GREEN -> 0xFF43A047.toInt() to 0xFF1B5E20.toInt()
+            Paint.BLUE -> 0xFF1E88E5.toInt() to 0xFF0D47A1.toInt()
+        }
+
+    /** The palette a robot of [paint] is drawn with. */
+    fun palette(paint: Paint): Map<Char, Int> {
+        val (body, shade) = colors(paint)
+        return BASE + mapOf('C' to body, 'D' to shade)
+    }
+
+    /** The visor's row in a robot's picture, and its first and last column. */
+    const val EYE_ROW: Int = 3
+    const val EYE_FROM: Int = 2
+    const val EYE_TO: Int = 9
+
+    /** The player standing: a little person, all white. */
+    val PLAYER_STAND: Sprite =
+        Sprite(
+            "player_stand",
+            listOf(
+                "...WWW..",
+                "..WWWWW.",
+                "..WWWWW.",
+                "...WWW..",
+                "....W...",
+                ".WWWWWW.",
+                "W.WWWW.W",
+                "W.WWWW.W",
+                "W.WWWW.W",
+                "..WWWW..",
+                "..W..W..",
+                "..W..W..",
+                "..W..W..",
+                "..W..W..",
+                "..W..W..",
+                ".WW..WW.",
+            ),
+        )
+
+    /** The player mid-stride, one way. */
+    val PLAYER_STEP_A: Sprite =
+        Sprite(
+            "player_step_a",
+            listOf(
+                "...WWW..",
+                "..WWWWW.",
+                "..WWWWW.",
+                "...WWW..",
+                "....W...",
+                ".WWWWWW.",
+                "W.WWWW.W",
+                "W.WWWW.W",
+                "W.WWWW.W",
+                "..WWWW..",
+                "..W..W..",
+                "..W...W.",
+                ".W....W.",
+                ".W.....W",
+                "W......W",
+                "WW.....W",
+            ),
+        )
+
+    /** The player mid-stride, the other way. */
+    val PLAYER_STEP_B: Sprite =
+        Sprite(
+            "player_step_b",
+            listOf(
+                "...WWW..",
+                "..WWWWW.",
+                "..WWWWW.",
+                "...WWW..",
+                "....W...",
+                ".WWWWWW.",
+                "W.WWWW.W",
+                "W.WWWW.W",
+                "W.WWWW.W",
+                "..WWWW..",
+                "..W..W..",
+                ".W...W..",
+                ".W....W.",
+                "W.....W.",
+                "W......W",
+                "W.....WW",
+            ),
+        )
+
+    /**
+     * A robot standing: a dome head with a visor its eye scans along (row [EYE_ROW], drawn by the
+     * screen), a wide body, stiff legs. C and D take the robot's color.
+     */
+    val ROBOT_STAND: Sprite =
+        Sprite(
+            "robot_stand",
+            listOf(
+                "....KKKK....",
+                "..KKCCCCKK..",
+                ".KCCCCCCCCK.",
+                ".KEEEEEEEEK.",
+                ".KCCCCCCCCK.",
+                "KKKKKKKKKKKK",
+                "KCDCCCCCCDCK",
+                "KCDCKKKKCDCK",
+                "KCDCKCCKCDCK",
+                "KCDCKKKKCDCK",
+                "KCDCCCCCCDCK",
+                "KKKKKKKKKKKK",
+                "..KG....GK..",
+                "..KG....GK..",
+                "..KG....GK..",
+                ".KKKK..KKKK.",
+            ),
+        )
+
+    /** A robot's stiff step, one leg. */
+    val ROBOT_STEP_A: Sprite =
+        Sprite(
+            "robot_step_a",
+            listOf(
+                "....KKKK....",
+                "..KKCCCCKK..",
+                ".KCCCCCCCCK.",
+                ".KEEEEEEEEK.",
+                ".KCCCCCCCCK.",
+                "KKKKKKKKKKKK",
+                "KCDCCCCCCDCK",
+                "KCDCKKKKCDCK",
+                "KCDCKCCKCDCK",
+                "KCDCKKKKCDCK",
+                "KCDCCCCCCDCK",
+                "KKKKKKKKKKKK",
+                "..KG....GK..",
+                "..KG.....GK.",
+                "..KG.....GK.",
+                ".KKKK...KKKK",
+            ),
+        )
+
+    /** A robot's stiff step, the other leg. */
+    val ROBOT_STEP_B: Sprite =
+        Sprite(
+            "robot_step_b",
+            listOf(
+                "....KKKK....",
+                "..KKCCCCKK..",
+                ".KCCCCCCCCK.",
+                ".KEEEEEEEEK.",
+                ".KCCCCCCCCK.",
+                "KKKKKKKKKKKK",
+                "KCDCCCCCCDCK",
+                "KCDCKKKKCDCK",
+                "KCDCKCCKCDCK",
+                "KCDCKKKKCDCK",
+                "KCDCCCCCCDCK",
+                "KKKKKKKKKKKK",
+                "..KG....GK..",
+                ".KG.....GK..",
+                ".KG.....GK..",
+                "KKKK...KKKK.",
+            ),
+        )
+
+    val PLAYER: List<Sprite> = listOf(PLAYER_STAND, PLAYER_STEP_A, PLAYER_STAND, PLAYER_STEP_B)
+    val ROBOT: List<Sprite> = listOf(ROBOT_STAND, ROBOT_STEP_A, ROBOT_STAND, ROBOT_STEP_B)
+    val ALL: List<Sprite> =
+        listOf(PLAYER_STAND, PLAYER_STEP_A, PLAYER_STEP_B, ROBOT_STAND, ROBOT_STEP_A, ROBOT_STEP_B)
+}

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# The first room, played through: the game opens in the middle of the box (walls round her, a gap
+# at the bottom), doors west and east, a red robot by the west door and a blue one by the east.
+# Held, a finger walks her; a two-finger tap fires, and her shot pops the red robot, which did not
+# see her (asleep, too far). Walking into the room's bottom wall zaps her: she comes back in the
+# middle, the popped robot stays popped, the blue one still stands. Out by the west door, she is
+# in the next room at its east door.
+#
+# Screen: tiles of 61.935 px; tile (x, y) at tile_x/tile_y. A sprite's centre is the thing's
+# centre: her body is white there, a robot's body its color.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+WALL="26 35 126"
+FLOOR="0 0 0"
+WHITE="255 255 255"
+RED="229 57 53"
+BLUE="30 136 229"
+at() { echo "$(tile_x "$1") $(tile_y "$2")"; }
+# A robot's body color is beside its chest panel: 0.56 tiles left of its middle, 0.19 down.
+body() { at "$(awk -v x="$1" 'BEGIN { print x - 0.56 }')" "$(awk -v y="$2" 'BEGIN { print y + 0.19 }')"; }
+adb shell am start -W -n $pkg/.MainActivity >/dev/null
+# Tile (5, 0): plain wall (the score is drawn over the top-left corner).
+wait_for "the first room" colored $(at 5.5 0.5) $WALL
+sleep 1
+capture first-room
+failed=0
+colored $(at 15.5 9.5) $WHITE || { echo "scenario: she is not in the middle"; failed=1; }
+colored $(at 11.5 9.5) $WALL || { echo "scenario: no box wall to her left"; failed=1; }
+colored $(at 15.5 5.5) $WALL || { echo "scenario: no box wall above her"; failed=1; }
+colored $(at 15.5 13.5) $FLOOR || { echo "scenario: the box has no gap below her"; failed=1; }
+colored $(at 0.5 9.5) $FLOOR || { echo "scenario: no west door"; failed=1; }
+colored $(at 30.5 9.5) $FLOOR || { echo "scenario: no east door"; failed=1; }
+colored $(at 15.5 0.5) $WALL || { echo "scenario: a door in the north wall"; failed=1; }
+colored $(body 4.5 9.5) $RED || { echo "scenario: no red robot by the west door"; failed=1; }
+colored $(body 26.5 9.5) $BLUE || { echo "scenario: no blue robot by the east door"; failed=1; }
+
+# Down out of the box (2.5 s of holding is more than the 1.75 s the walk takes), then left.
+hold $(at 15.5 16.5) 2500
+hold $(at 13.5 16.5) 1200
+sleep 0.5
+capture first-walked
+colored $(at 13.5 16.5) $WHITE || { echo "scenario: holding did not walk her out of the box"; failed=1; }
+
+# Two fingers either side of the red robot: she fires between them; the shot flies about a second.
+x=$(tile_x 4.5); y=$(tile_y 9.5)
+tap2 $((x - 15)) "$y" $((x + 15)) "$y"
+sleep 2
+capture first-shot
+colored $(body 4.5 9.5) $RED && { echo "scenario: the red robot was not popped"; failed=1; }
+
+# Into the bottom wall: zapped, then back in the middle; the red robot stays popped.
+hold $(at 13.5 18.5) 1500
+sleep 2.5
+capture first-zapped
+colored $(at 15.5 9.5) $WHITE || { echo "scenario: after the zap she is not back in the middle"; failed=1; }
+colored $(body 4.5 9.5) $RED && { echo "scenario: the popped robot came back"; failed=1; }
+colored $(body 26.5 9.5) $BLUE || { echo "scenario: the blue robot is gone"; failed=1; }
+
+# Out by the west door: down, left, up to the door, through it.
+hold $(at 15.5 16.5) 2500
+hold $(at 2.5 16.5) 3600
+hold $(at 2.5 9.5) 2200
+hold $(at 0.3 9.5) 1200
+sleep 1.5
+capture first-next-room
+colored $(at 28.5 9.5) $WHITE || { echo "scenario: she did not come in by the next room's east door"; failed=1; }
+colored $(at 15.5 9.5) $WHITE && { echo "scenario: still the first room"; failed=1; }
+no_errors
+[ "$failed" -eq 0 ] || exit 1
+echo "scenario first-room: box and doors, guards; walked, shot, zapped and back, out west, in east"

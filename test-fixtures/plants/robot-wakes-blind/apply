@@ -1,0 +1,1 @@
+sed -i 's/val sees = near \&\& room.sees(r.at, at)/val sees = near/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/World.kt

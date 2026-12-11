@@ -1,0 +1,1 @@
+sed -i 's/if (room.walkable()) return room/return room/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/Room.kt

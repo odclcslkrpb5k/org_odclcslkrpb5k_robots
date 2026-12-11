@@ -1,0 +1,1 @@
+sed -i 's/if (x !in BOX_GAP) w\[BOX_Y.last \* COLS + x\] = true/w[BOX_Y.last * COLS + x] = true/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/Room.kt

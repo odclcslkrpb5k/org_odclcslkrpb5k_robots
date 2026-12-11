@@ -1,0 +1,1 @@
+sed -i 's/const val MAX_DOORS: Int = 3/const val MAX_DOORS: Int = 4/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/Grid.kt

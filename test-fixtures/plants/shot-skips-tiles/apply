@@ -1,0 +1,1 @@
+sed -i 's/!room.sees(Point(s.x, s.y), Point(moved.x, moved.y)) ||/room.wall(kotlin.math.floor(moved.x).toInt(), kotlin.math.floor(moved.y).toInt()) ||/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/World.kt
