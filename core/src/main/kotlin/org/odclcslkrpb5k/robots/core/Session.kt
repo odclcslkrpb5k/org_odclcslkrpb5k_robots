@@ -60,7 +60,24 @@ class Session(private val seed: Long, itemsFirst: Boolean = false) {
         world = before.step(input)
         world.eventSince(before)?.let(heard)
         world.picked?.let { picked(it, before.weapon) }
+        lost(before)
         world.leftBy?.let { enter(it) }
+    }
+
+    /**
+     * What she lost this tick goes back where it was found: a weapon a zap cost her (not one she
+     * swapped, which [picked] puts back), and a shield whose last hit is spent.
+     */
+    private fun lost(before: World) {
+        val weapon = Item.entries.firstOrNull { it.weapon == before.weapon }
+        if (weapon != null && world.weapon == Weapon.PLAIN && world.picked == null) back(weapon)
+        if (before.shield > 0 && world.shield == 0) back(Item.SHIELD)
+    }
+
+    /** [item] lies again where it was found: at once, when that is the room she is in. */
+    private fun back(item: Item) {
+        gone -= item
+        if (homes[item] == cell) world = world.copy(items = world.items + lying(item, cell))
     }
 
     /**
@@ -71,8 +88,7 @@ class Session(private val seed: Long, itemsFirst: Boolean = false) {
         // Only a weapon takes the place of another; the shield is worn as well.
         if (item.weapon == null) return
         val dropped = Item.entries.firstOrNull { it.weapon == had && it != item } ?: return
-        gone -= dropped
-        if (homes[dropped] == cell) world = world.copy(items = world.items + lying(dropped, cell))
+        back(dropped)
     }
 
     /** The items lying in the room at [c]. */

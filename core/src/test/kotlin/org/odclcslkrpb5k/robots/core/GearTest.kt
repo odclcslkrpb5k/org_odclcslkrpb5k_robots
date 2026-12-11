@@ -111,11 +111,37 @@ class GearTest :
             w.zapped shouldBe false
         }
 
-        "a zap keeps her weapon and her shield: they are hers for the rest of the game" {
-            var w = her(Weapon.SHOTGUN).copy(zappedAt = 0, tick = 1)
-            repeat(World.ZAP_TICKS.toInt() + 1) { w = w.step(Input()) }
-            w.zapped shouldBe false
-            w.weapon shouldBe Weapon.SHOTGUN
+        "a zap costs her the weapon she found, and it lies again where it was found" {
+            val s = Session(9, itemsFirst = true)
+            val at = s.world.items.single { it.item == Item.SHOTGUN }.at
+            s.world = s.world.copy(x = at.x, y = at.y, robots = emptyList())
+            s.step(Input())
+            s.world.weapon shouldBe Weapon.SHOTGUN
+            // Into the bottom wall: zapped.
+            // Bounded, so a broken rule fails the test rather than hanging it.
+            repeat(10 * World.RATE) {
+                if (!s.world.zapped) s.step(Input(walkTo = Point(at.x, Room.ROWS - 0.5f)))
+            }
+            s.world.zapped shouldBe true
+            s.world.weapon shouldBe Weapon.PLAIN
+            s.world.items.single { it.item == Item.SHOTGUN }.at shouldBe at
+            repeat(World.ZAP_TICKS.toInt() + 1) { s.step(Input()) }
+            s.world.weapon shouldBe Weapon.PLAIN
+        }
+
+        "a spent shield lies again where it was found" {
+            val s = Session(9, itemsFirst = true)
+            val at = s.world.items.single { it.item == Item.SHIELD }.at
+            s.world = s.world.copy(x = at.x, y = at.y, robots = emptyList())
+            s.step(Input())
+            s.world.shield shouldBe SHIELD_HITS
+            s.world.items.none { it.item == Item.SHIELD } shouldBe true
+            // Into the bottom wall until the shield is spent.
+            repeat(30 * World.RATE) {
+                if (s.world.shield > 0) s.step(Input(walkTo = Point(at.x, Room.ROWS - 0.5f)))
+            }
+            s.world.shield shouldBe 0
+            s.world.items.single { it.item == Item.SHIELD }.at shouldBe at
         }
 
         "for trying them out, all three items can lie in the first room, reachable, waking no one" {

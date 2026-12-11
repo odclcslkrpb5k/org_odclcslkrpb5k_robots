@@ -1,1 +1,1 @@
-sed -i 's/^        gone -= dropped$/        gone += dropped/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/Session.kt
+sed -i 's/^        gone -= item$/        gone += item/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/Session.kt

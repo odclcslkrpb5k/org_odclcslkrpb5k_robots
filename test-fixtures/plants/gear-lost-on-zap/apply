@@ -1,1 +1,0 @@
-sed -i 's/^            zappedAt = null,$/            zappedAt = null,\n            weapon = Weapon.PLAIN,/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/World.kt

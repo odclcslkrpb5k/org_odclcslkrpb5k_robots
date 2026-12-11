@@ -1,0 +1,1 @@
+sed -i 's/        if (before.shield > 0 \&\& world.shield == 0) back(Item.SHIELD)//' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/Session.kt

@@ -1,1 +1,1 @@
-sed -i 's/next.copy(zappedAt = tick, zaps = zaps + 1, walking = false)/next.copy(zappedAt = tick, zaps = zaps + 1, walking = false, score = 0)/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/World.kt
+sed -i 's/next.copy(zappedAt = tick, zaps = zaps + 1, walking = false, weapon = Weapon.PLAIN)/next.copy(zappedAt = tick, zaps = zaps + 1, walking = false, weapon = Weapon.PLAIN, score = 0)/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/World.kt

@@ -236,7 +236,9 @@ data class World(
         return when {
             !wall && !robot && !shot -> next
             tick < guardUntil || shield > 0 -> next.guarded(from, wall)
-            else -> next.copy(zappedAt = tick, zaps = zaps + 1, walking = false)
+            // A zap costs her the weapon she found: it goes back where it was found (Session).
+            else ->
+                next.copy(zappedAt = tick, zaps = zaps + 1, walking = false, weapon = Weapon.PLAIN)
         }
     }
 
