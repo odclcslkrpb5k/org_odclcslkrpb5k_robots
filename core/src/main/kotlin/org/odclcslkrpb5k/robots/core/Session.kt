@@ -22,8 +22,9 @@ class Session(private val seed: Long) {
     var visits: Int = 0
         private set
 
+    /** The room being played. Internal to set, so a test can put her somewhere without walking. */
     var world: World = firstWorld()
-        private set
+        internal set
 
     /** Counts room changes, so the screen knows to wipe to the new one. */
     var entered: Int = 0
@@ -39,22 +40,88 @@ class Session(private val seed: Long) {
         val before = world
         world = before.step(input)
         world.eventSince(before)?.let(heard)
+        world.picked?.let { picked(it, before.weapon) }
         world.leftBy?.let { enter(it) }
+    }
+
+    /**
+     * Where each item lies, one of each in the whole game: in a room of its own (never the first),
+     * chosen with the rooms.
+     */
+    val homes: Map<Item, Cell> = run {
+        val random = Random(seed * ITEMS_MIX)
+        val cells =
+            (0 until Grid.SIZE)
+                .flatMap { y -> (0 until Grid.SIZE).map { x -> Cell(x, y) } }
+                .filter { it != Grid.START }
+                .shuffled(random)
+        Item.entries.zip(cells).toMap()
+    }
+
+    /** Items not lying in their rooms: hers, or (the shield) spent. */
+    private val gone = mutableSetOf<Item>()
+
+    /**
+     * She picked up [item]: it is gone from its room; a weapon she put down goes back to its own.
+     */
+    private fun picked(item: Item, had: Weapon) {
+        gone += item
+        val dropped = Item.entries.firstOrNull { it.weapon == had && it != item } ?: return
+        gone -= dropped
+        if (homes[dropped] == cell) world = world.copy(items = world.items + lying(dropped, cell))
+    }
+
+    /** The items lying in the room at [c]. */
+    private fun lyingIn(c: Cell): List<Placed> =
+        Item.entries.filter { homes[it] == c && it !in gone }.map { lying(it, c) }
+
+    /**
+     * Where [item] lies in the room at [c]: the same open place every time, clear of walls by a
+     * tile all round and away from the doors.
+     */
+    private fun lying(item: Item, c: Cell): Placed {
+        val room = room(c)
+        val random = Random(seed * ITEMS_MIX + c.x * PLACE_X + c.y * PLACE_Y + item.ordinal)
+        val spot =
+            (1 until Room.ROWS - 1)
+                .flatMap { y -> (1 until Room.COLS - 1).map { x -> Point(x + HALF, y + HALF) } }
+                .filter { p ->
+                    !room.touches(p.x, p.y, 1 + HALF, 1 + HALF) &&
+                        room.doors.all { d ->
+                            hypot(p.x - Room.entry(d).x, p.y - Room.entry(d).y) > ITEM_FROM_DOOR
+                        }
+                }
+                .shuffled(random)
+                .firstOrNull() ?: Room.MIDDLE
+        return Placed(item, spot)
     }
 
     /**
      * Out by [side]: in by the opposite door of the next room, the score carried. Internal so a
      * test can go through a door without walking there.
      */
-    internal fun enter(side: Side) {
-        cell = grid.next(cell, side)
+    internal fun enter(side: Side) = arrive(grid.next(cell, side), side.opposite)
+
+    /** Into the room at [c] by its [door]: robots placed, items lying, her gear and score kept. */
+    internal fun arrive(c: Cell, door: Side) {
+        val side = door.opposite
+        cell = c
         visits++
         entered++
         val room = room(cell)
         val entry = Room.entry(side.opposite)
         val random = Random(seed * VISIT_MIX + visits)
+        val old = world
         world =
-            World(room, entry, robots(room, entry, robotsFor(visits), random), score = world.score)
+            World(
+                room,
+                entry,
+                robots(room, entry, robotsFor(visits), random),
+                score = old.score,
+                items = lyingIn(cell),
+                weapon = old.weapon,
+                shield = old.shield,
+            )
     }
 
     private fun firstWorld(): World {
@@ -69,6 +136,10 @@ class Session(private val seed: Long) {
 
     companion object {
         private const val VISIT_MIX = 6_700_417L
+        private const val ITEMS_MIX = 4_256_249L
+        private const val PLACE_X = 131L
+        private const val PLACE_Y = 9_973L
+        private const val ITEM_FROM_DOOR = 5f
         private const val GUARD_X = 4.5f
         private const val FIRST_ROBOTS = 3
         private const val MOST_ROBOTS = 8

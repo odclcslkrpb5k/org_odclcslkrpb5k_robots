@@ -1,0 +1,1 @@
+sed -i 's/tick < guardUntil || shield > 0 -> next.guarded(from, wall)/!wall \&\& (tick < guardUntil || shield > 0) -> next.guarded(from, wall)/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/World.kt

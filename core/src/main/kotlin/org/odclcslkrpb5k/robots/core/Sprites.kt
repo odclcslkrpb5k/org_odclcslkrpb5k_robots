@@ -26,6 +26,11 @@ object Sprites {
             'G' to 0xFF9E9E9E.toInt(), // legs
             'C' to 0xFFE53935.toInt(),
             'D' to 0xFFB71C1C.toInt(),
+            'B' to 0xFF8D6E63.toInt(), // wood
+            'S' to 0xFFB0BEC5.toInt(), // steel
+            'Y' to 0xFFFFD54F.toInt(), // gold
+            'O' to 0xFFF57F17.toInt(), // gold's edge
+            'A' to 0xFF00E5FF.toInt(), // shield
         )
 
     /** A robot's body color and its shade, by [Paint]. */
@@ -194,8 +199,91 @@ object Sprites {
             ),
         )
 
+    /** The shotgun lying on the floor: two barrels and a wooden stock. */
+    val SHOTGUN: Sprite =
+        Sprite(
+            "shotgun",
+            listOf(
+                "............",
+                "SSSSSSSSSK..",
+                "SSSSSSSSSKBB",
+                "KKKKKKKKKBBB",
+                "......KBBBBB",
+                "......KBB...",
+            ),
+        )
+
+    /** The machine gun lying on the floor: a long barrel, a sight and an ammunition box. */
+    val MACHINE_GUN: Sprite =
+        Sprite(
+            "machine_gun",
+            listOf(
+                "..SS........",
+                "SSSSSSSSSSSK",
+                "KKKKSSSSKKBB",
+                "...KYK.KBBBB",
+                "...KYK..BB..",
+                "...KKK......",
+            ),
+        )
+
+    /** The shield lying on the floor: a glowing badge. */
+    val SHIELD_ITEM: Sprite =
+        Sprite(
+            "shield_item",
+            listOf(
+                "...AAAAAA...",
+                "..AWWWWWWA..",
+                "..AWAAAAWA..",
+                "..AWAAAAWA..",
+                "..AWAAAAWA..",
+                "...AWAAWA...",
+                "....AWWA....",
+                ".....AA.....",
+            ),
+        )
+
+    /** The best score's trophy, in gold. */
+    val TROPHY: Sprite =
+        Sprite(
+            "trophy",
+            listOf(
+                ".YYYYYYYYYY.",
+                "YYOYYYYYYOYY",
+                "Y.OYYYYYYO.Y",
+                "Y..OYYYYO..Y",
+                ".Y.OYYYYO.Y.",
+                "..YOYYYYOY..",
+                "....OYYO....",
+                ".....YY.....",
+                ".....YY.....",
+                "...OOOOOO...",
+                "...YYYYYY...",
+                "..OOOOOOOO..",
+            ),
+        )
+
     val PLAYER: List<Sprite> = listOf(PLAYER_STAND, PLAYER_STEP_A, PLAYER_STAND, PLAYER_STEP_B)
     val ROBOT: List<Sprite> = listOf(ROBOT_STAND, ROBOT_STEP_A, ROBOT_STAND, ROBOT_STEP_B)
     val ALL: List<Sprite> =
-        listOf(PLAYER_STAND, PLAYER_STEP_A, PLAYER_STEP_B, ROBOT_STAND, ROBOT_STEP_A, ROBOT_STEP_B)
+        listOf(
+            PLAYER_STAND,
+            PLAYER_STEP_A,
+            PLAYER_STEP_B,
+            ROBOT_STAND,
+            ROBOT_STEP_A,
+            ROBOT_STEP_B,
+            SHOTGUN,
+            MACHINE_GUN,
+            SHIELD_ITEM,
+            TROPHY,
+        )
+
+    /** Each item's picture, by [Item]: a `when`, so an item without one does not compile. */
+    fun of(item: Item): Sprite =
+        when (item) {
+            Item.SHOTGUN -> SHOTGUN
+            Item.MACHINE_GUN -> MACHINE_GUN
+            Item.SHIELD -> SHIELD_ITEM
+        }
 }

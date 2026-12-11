@@ -1,0 +1,1 @@
+sed -i 's/SHOTGUN(World.RATE \/ 2L, listOf(-FAN_WIDE, -FAN_NARROW, FAN_NARROW, FAN_WIDE)),/SHOTGUN(World.RATE \/ 2L, listOf(0f)),/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/Gear.kt

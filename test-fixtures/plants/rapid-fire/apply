@@ -1,1 +1,1 @@
-sed -i 's/const val RELOAD_TICKS: Long = RATE \/ 2L/const val RELOAD_TICKS: Long = 1L/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/World.kt
+sed -i 's/    PLAIN(World.RATE \/ 2L, listOf(0f)),/    PLAIN(1L, listOf(0f)),/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/Gear.kt

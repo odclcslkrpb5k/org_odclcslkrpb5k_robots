@@ -37,6 +37,16 @@ class GameView(context: Context) :
 
     /** The best score so far: shown, and raised as she passes it. */
     var best: Int = 0
+        set(value) {
+            if (!loadedBest) bestBefore = value
+            field = value
+        }
+
+    /** The best before this game: passing it makes the trophy bounce. */
+    private var bestBefore = 0
+
+    /** Set once the saved best is read; from then on [best] rises with her score. */
+    var loadedBest = false
 
     /** Hears of every room she enters, and the score so far (to save a new best). */
     var onRoom: (World) -> Unit = {}
@@ -114,7 +124,7 @@ class GameView(context: Context) :
             val k = (frameTimeNanos - wipeAt).toFloat() / WIPE_NANOS
             val from = s.world.leftBy?.opposite ?: entrySide(s)
             val wipe = if (k < 1f && from != null) Wipe(from, 1f - k) else null
-            painter.draw(canvas, s.world, best, wipe)
+            painter.draw(canvas, s.world, Best(best, beaten = s.world.score > bestBefore), wipe)
             holder.unlockCanvasAndPost(canvas)
         }
         schedule()
@@ -131,6 +141,8 @@ class GameView(context: Context) :
         val tone =
             when (event) {
                 Event.ZAP -> Tones.ZAP
+                Event.SHIELD -> Tones.SHIELD
+                Event.PICKUP -> Tones.PICKUP
                 Event.POP -> Tones.POP
                 Event.LEFT -> Tones.ENTER
                 Event.WOKE -> Tones.WOKE

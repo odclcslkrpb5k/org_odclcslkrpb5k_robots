@@ -69,6 +69,15 @@ data class World(
     val woken: Int = 0,
     val walking: Boolean = false,
     val leftBy: Side? = null,
+    /** What lies on the floor here, what she fires with, and her shield's hits left. */
+    val items: List<Placed> = emptyList(),
+    val weapon: Weapon = Weapon.PLAIN,
+    val shield: Int = 0,
+    /** After the shield takes a hit, nothing hurts her before this tick. */
+    val guardUntil: Long = 0,
+    /** Hits the shield has taken in this room, and what she picked up this tick, if anything. */
+    val absorbed: Int = 0,
+    val picked: Item? = null,
 ) {
     val zapped: Boolean
         get() = zappedAt != null
@@ -84,7 +93,15 @@ data class World(
         if (leftBy != null) return copy(tick = tick + 1)
         val z = zappedAt
         if (z != null) return if (tick - z >= ZAP_TICKS) respawn() else copy(tick = tick + 1)
-        return walk(input.walkTo).fire(input.fireAt).robotsMove().shotsFly().touched().left()
+        val start = copy(picked = null)
+        return start
+            .walk(input.walkTo)
+            .fire(input.fireAt)
+            .robotsMove()
+            .shotsFly()
+            .touched(start.at)
+            .pickUp()
+            .left()
     }
 
     /** Back at the door she came in by; the room as it was, less the robots already popped. */
@@ -114,8 +131,10 @@ data class World(
 
     private fun fire(at: Point?): World {
         if (at == null || tick < readyAt) return this
-        val shot = room.aim(x, y, at, PLAYER) ?: return this
-        return copy(shots = shots + shot, readyAt = tick + RELOAD_TICKS, fired = fired + 1)
+        if (room.wall(kotlin.math.floor(x).toInt(), kotlin.math.floor(y).toInt())) return this
+        val volley = volley(Point(x, y), at, weapon, tick)
+        if (volley.isEmpty()) return this
+        return copy(shots = shots + volley, readyAt = tick + weapon.reload, fired = fired + 1)
     }
 
     private fun robotsMove(): World {
@@ -190,8 +209,11 @@ data class World(
         return copy(shots = flying, robots = robotsNow, score = score + scored)
     }
 
-    /** Walls pop robots; robots pop each other; walls, robots and robots' shots zap her. */
-    private fun touched(): World {
+    /**
+     * Walls pop robots; robots pop each other; walls, robots and robots' shots zap her, unless her
+     * shield takes it ([guarded]).
+     */
+    private fun touched(from: Point): World {
         val popped = robots.mapIndexed { i, r ->
             if (!r.standing) return@mapIndexed r
             val wall = room.touches(r.x, r.y, ROBOT_HW, ROBOT_HH)
@@ -204,16 +226,43 @@ data class World(
                 }
             if (wall || bumped) r.copy(poppedAt = tick) else r
         }
-        val zap =
-            room.touches(x, y, PLAYER_HW, PLAYER_HH) ||
-                popped.any {
-                    it.standing &&
-                        abs(it.x - x) < ROBOT_HW + PLAYER_HW &&
-                        abs(it.y - y) < ROBOT_HH + PLAYER_HH
-                } ||
-                shots.any { !it.mine && inside(Point(it.x, it.y), x, y, PLAYER_HW, PLAYER_HH) }
         val next = copy(robots = popped, tick = tick + 1)
-        return if (zap) next.copy(zappedAt = tick, zaps = zaps + 1, walking = false) else next
+        val wall = room.touches(x, y, PLAYER_HW, PLAYER_HH)
+        val robot = popped.any { it.standing && next.against(it) }
+        val shot = shots.any { !it.mine && inside(Point(it.x, it.y), x, y, PLAYER_HW, PLAYER_HH) }
+        return when {
+            !wall && !robot && !shot -> next
+            tick < guardUntil || shield > 0 -> next.guarded(from, wall)
+            else -> next.copy(zappedAt = tick, zaps = zaps + 1, walking = false)
+        }
+    }
+
+    /** Whether a standing robot touches her. */
+    private fun against(r: Robot): Boolean =
+        abs(r.x - x) < ROBOT_HW + PLAYER_HW && abs(r.y - y) < ROBOT_HH + PLAYER_HH
+
+    /**
+     * The shield takes it: a wall holds her where she was ([from]), robots touching her pop (no
+     * point), robots' shots on her are gone; and, unless still safe from the last hit, the shield
+     * loses a hit and keeps her safe a while.
+     */
+    private fun guarded(from: Point, wall: Boolean): World {
+        val held = if (wall) copy(x = from.x, y = from.y, walking = false) else this
+        val now = tick - 1
+        val robotsNow =
+            held.robots.map { if (it.standing && held.against(it)) it.copy(poppedAt = now) else it }
+        val shotsNow =
+            held.shots.filter {
+                it.mine || !inside(Point(it.x, it.y), held.x, held.y, PLAYER_HW, PLAYER_HH)
+            }
+        val safe = now < guardUntil
+        return held.copy(
+            robots = robotsNow,
+            shots = shotsNow,
+            shield = if (safe) shield else shield - 1,
+            guardUntil = if (safe) guardUntil else now + GUARD_TICKS,
+            absorbed = if (safe) absorbed else absorbed + 1,
+        )
     }
 
     /**
@@ -300,7 +349,9 @@ const val PLAYER: Int = -1
 /** What a tick did that she should hear, at most one, the most important first. */
 enum class Event {
     ZAP,
+    SHIELD,
     POP,
+    PICKUP,
     LEFT,
     WOKE,
     SHOT,
@@ -311,7 +362,9 @@ enum class Event {
 fun World.eventSince(before: World): Event? =
     when {
         zaps > before.zaps -> Event.ZAP
+        absorbed > before.absorbed -> Event.SHIELD
         popped > before.popped -> Event.POP
+        picked != null -> Event.PICKUP
         leftBy != null && before.leftBy == null -> Event.LEFT
         woken > before.woken -> Event.WOKE
         fired > before.fired -> Event.SHOT

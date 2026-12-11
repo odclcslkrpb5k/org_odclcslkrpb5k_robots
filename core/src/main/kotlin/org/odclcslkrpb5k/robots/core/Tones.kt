@@ -66,7 +66,21 @@ object Tones {
     val ENTER: Tone =
         Tone("enter", notes(listOf(Note(523.0, 0.06), Note(659.0, 0.06), Note(784.0, 0.1))))
 
-    val ALL: List<Tone> = listOf(ZAP, POP, SHOT, ROBOT_SHOT, WOKE, ENTER)
+    /** Something picked up: a quick bright run up. */
+    val PICKUP: Tone =
+        Tone(
+            "pickup",
+            notes(listOf(Note(784.0, 0.05), Note(988.0, 0.05), Note(1319.0, 0.12))),
+        )
+
+    /** The shield takes a hit: a wobbling electric bong, short of a zap. */
+    val SHIELD: Tone =
+        Tone(
+            "shield",
+            notes(listOf(Note(440.0, 0.22, to = 330.0, wave = Wave.BUZZ, wobble = 30.0))),
+        )
+
+    val ALL: List<Tone> = listOf(ZAP, POP, SHOT, ROBOT_SHOT, WOKE, ENTER, PICKUP, SHIELD)
 
     /**
      * How many of [tone] may sound at once. A sound is never cut short (stopping a wave mid-cycle

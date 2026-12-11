@@ -36,6 +36,7 @@ class MainActivity : Activity() {
                 if (!isDestroyed) {
                     saved = best
                     view.best = maxOf(view.best, best)
+                    view.loadedBest = true
                     loaded = true
                     if (hasWindowFocus()) view.resume()
                 }
