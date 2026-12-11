@@ -28,7 +28,9 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(view)
-        view.session = Session(Random.nextLong())
+        // All the items in the first room, for trying them out: only a launch with this extra
+        // (adb) sets it; the launcher never does.
+        view.session = Session(Random.nextLong(), intent.getBooleanExtra(ITEMS_FIRST, false))
         view.onRoom = { save() }
         disk.execute {
             val best = store.load()
@@ -83,6 +85,9 @@ class MainActivity : Activity() {
 
     private companion object {
         const val TAG = "MainActivity"
+
+        /** `adb shell am start -n org.odclcslkrpb5k.robots/.MainActivity --ez items_first true` */
+        const val ITEMS_FIRST = "items_first"
         /** The one thread that reads and writes the best score, in the order asked. */
         val disk: ExecutorService = Executors.newSingleThreadExecutor()
         val main = Handler(Looper.getMainLooper())

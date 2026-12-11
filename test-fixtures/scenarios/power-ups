@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# The power-ups, all in the first room (launched with the items_first extra, as the person does to
+# try them): shotgun, machine gun and shield lie in a row below the box. Walking onto the machine
+# gun takes it (its icon beside the score); onto the shotgun swaps them, the machine gun lying
+# again where it was; along the row to the shield takes the machine gun back and the shield (a
+# cyan outline round her). Walking into the bottom wall, the shield takes the hit: she is not
+# zapped back to the middle. Launched without the extra, the room has no items.
+#
+# Screen: tiles of 61.935 px; tile (x, y) at tile_x/tile_y. Items at tiles (11.5, 16.5) shotgun,
+# (15.5, 16.5) machine gun, (19.5, 16.5) shield.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+WALL="26 35 126"
+WHITE="255 255 255"
+CYAN="0 229 255"
+at() { echo "$(tile_x "$1") $(tile_y "$2")"; }
+# The box round an item's spot, a tile across: something is drawn there, or not.
+spot() { echo "$(tile_x "$(awk -v x="$1" 'BEGIN { print x - 0.5 }')") $(tile_y 16) $(tile_x "$(awk -v x="$1" 'BEGIN { print x + 0.5 }')") $(tile_y 17)"; }
+# Beside her score, top left: where her weapon's icon is drawn.
+HUD="70 15 150 50"
+failed=0
+
+adb shell am start -W -n $pkg/.MainActivity >/dev/null
+wait_for "the first room" colored $(at 5.5 0.5) $WALL
+sleep 1
+capture power-ups-none
+lit_area $(spot 11.5) && { echo "scenario: an item in the first room without the switch"; failed=1; }
+adb shell am force-stop $pkg
+
+adb shell am start -W -n $pkg/.MainActivity --ez items_first true >/dev/null
+wait_for "the first room" colored $(at 5.5 0.5) $WALL
+sleep 1
+capture power-ups-lying
+for x in 11.5 15.5 19.5; do lit_area $(spot $x) || { echo "scenario: no item at tile $x"; failed=1; }; done
+lit_area $HUD && { echo "scenario: a weapon beside the score before any was taken"; failed=1; }
+
+# Down through the gap onto the machine gun.
+hold $(at 15.5 16.5) 2500
+sleep 0.5
+capture power-ups-machine-gun
+lit_area $HUD || { echo "scenario: no weapon beside the score after the machine gun"; failed=1; }
+
+# Left onto the shotgun: the machine gun lies again where it was.
+hold $(at 11.5 16.5) 1600
+sleep 0.5
+capture power-ups-shotgun
+lit_area $(spot 15.5) || { echo "scenario: the machine gun did not go back where it was found"; failed=1; }
+
+# Right along the row: the machine gun again (the shotgun goes back), then the shield.
+hold $(at 19.5 16.5) 2600
+sleep 0.5
+capture power-ups-shield
+lit_area $(spot 11.5) || { echo "scenario: the shotgun did not go back where it was found"; failed=1; }
+lit_area $(spot 15.5) && { echo "scenario: the machine gun is still lying there"; failed=1; }
+y=$(tile_y 16.5)
+in_row "$y" $(($(tile_x 18.6))) $(($(tile_x 19.1))) $CYAN || { echo "scenario: no shield outline round her"; failed=1; }
+
+# Into the bottom wall: the shield takes it, and she is not sent back to the middle.
+hold $(at 19.5 18.5) 800
+sleep 0.3
+capture power-ups-shield-hit
+colored $(at 15.5 9.5) $WHITE && { echo "scenario: zapped back to the middle through the shield"; failed=1; }
+lit_area $(tile_x 19) $(tile_y 16) $(tile_x 20) $(tile_y 17.5) || { echo "scenario: she is not by the wall"; failed=1; }
+no_errors
+[ "$failed" -eq 0 ] || exit 1
+echo "scenario power-ups: none without the switch; three lying; taken, swapped back, shield on and holding"

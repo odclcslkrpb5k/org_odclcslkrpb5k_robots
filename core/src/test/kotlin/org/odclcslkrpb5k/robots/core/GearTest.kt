@@ -118,6 +118,35 @@ class GearTest :
             w.weapon shouldBe Weapon.SHOTGUN
         }
 
+        "for trying them out, all three items can lie in the first room, reachable, waking no one" {
+            checkAll(Arb.long()) { seed ->
+                val s = Session(seed, itemsFirst = true)
+                s.world.items.map { it.item }.toSet() shouldBe Item.entries.toSet()
+                for (p in s.world.items) {
+                    check(!s.world.room.touches(p.at.x, p.at.y, 1f, 1f)) { "${p.item} in a wall" }
+                    for (r in s.world.robots) check(hypot(p.at.x - r.x, p.at.y - r.y) > World.WAKE)
+                }
+                check(s.world.room.walkable(s.world.items.first().at)) {
+                    "the items cannot be reached"
+                }
+                Session(seed).world.items shouldBe emptyList()
+            }
+        }
+
+        "the shield is worn as well as a weapon: picking it up puts no weapon back" {
+            val s = Session(5, itemsFirst = true)
+            fun take(item: Item) {
+                val at = s.world.items.single { it.item == item }.at
+                s.world = s.world.copy(x = at.x, y = at.y, robots = emptyList())
+                s.step(Input())
+            }
+            take(Item.MACHINE_GUN)
+            take(Item.SHIELD)
+            s.world.weapon shouldBe Weapon.MACHINE_GUN
+            s.world.shield shouldBe SHIELD_HITS
+            s.world.items.map { it.item } shouldBe listOf(Item.SHOTGUN)
+        }
+
         "one of each item in the game, each in a room of its own, never the first" {
             checkAll(Arb.long()) { seed ->
                 val s = Session(seed)

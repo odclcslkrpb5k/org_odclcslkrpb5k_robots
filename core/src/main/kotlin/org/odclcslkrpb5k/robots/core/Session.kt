@@ -11,9 +11,28 @@ import kotlin.random.Random
  * here and nowhere else (Crossing's looping-goal bug: a screen's own copy of the world was written
  * back over the next one).
  */
-class Session(private val seed: Long) {
+class Session(private val seed: Long, itemsFirst: Boolean = false) {
     private val grid = Grid.make(seed)
     private val rooms = mutableMapOf<Cell, Room>()
+
+    /**
+     * Where each item lies, one of each in the whole game: in a room of its own (never the first),
+     * chosen with the rooms. With [itemsFirst] (for trying the items out: a launch switch the
+     * launcher never sets), all three lie in the first room instead, in a row below the box.
+     */
+    val homes: Map<Item, Cell> = run {
+        val random = Random(seed * ITEMS_MIX)
+        val cells =
+            (0 until Grid.SIZE)
+                .flatMap { y -> (0 until Grid.SIZE).map { x -> Cell(x, y) } }
+                .filter { it != Grid.START }
+                .shuffled(random)
+        if (itemsFirst) Item.entries.associateWith { Grid.START }
+        else Item.entries.zip(cells).toMap()
+    }
+
+    /** Items not lying in their rooms: hers, or (the shield) spent. */
+    private val gone = mutableSetOf<Item>()
 
     /** The room she is in, its place, and how many rooms she has entered after the first. */
     var cell: Cell = Grid.START
@@ -45,27 +64,12 @@ class Session(private val seed: Long) {
     }
 
     /**
-     * Where each item lies, one of each in the whole game: in a room of its own (never the first),
-     * chosen with the rooms.
-     */
-    val homes: Map<Item, Cell> = run {
-        val random = Random(seed * ITEMS_MIX)
-        val cells =
-            (0 until Grid.SIZE)
-                .flatMap { y -> (0 until Grid.SIZE).map { x -> Cell(x, y) } }
-                .filter { it != Grid.START }
-                .shuffled(random)
-        Item.entries.zip(cells).toMap()
-    }
-
-    /** Items not lying in their rooms: hers, or (the shield) spent. */
-    private val gone = mutableSetOf<Item>()
-
-    /**
      * She picked up [item]: it is gone from its room; a weapon she put down goes back to its own.
      */
     private fun picked(item: Item, had: Weapon) {
         gone += item
+        // Only a weapon takes the place of another; the shield is worn as well.
+        if (item.weapon == null) return
         val dropped = Item.entries.firstOrNull { it.weapon == had && it != item } ?: return
         gone -= dropped
         if (homes[dropped] == cell) world = world.copy(items = world.items + lying(dropped, cell))
@@ -80,6 +84,7 @@ class Session(private val seed: Long) {
      * tile all round and away from the doors.
      */
     private fun lying(item: Item, c: Cell): Placed {
+        if (c == Grid.START) return Placed(item, Point(FIRST_ROOM_X[item.ordinal], FIRST_ROOM_Y))
         val room = room(c)
         val random = Random(seed * ITEMS_MIX + c.x * PLACE_X + c.y * PLACE_Y + item.ordinal)
         val spot =
@@ -131,7 +136,7 @@ class Session(private val seed: Long) {
                 Robot(GUARD_X, Room.MIDDLE.y, Paint.RED),
                 Robot(Room.COLS - GUARD_X, Room.MIDDLE.y, Paint.BLUE),
             )
-        return World(room, Room.MIDDLE, guards)
+        return World(room, Room.MIDDLE, guards, items = lyingIn(Grid.START))
     }
 
     companion object {
@@ -140,6 +145,13 @@ class Session(private val seed: Long) {
         private const val PLACE_X = 131L
         private const val PLACE_Y = 9_973L
         private const val ITEM_FROM_DOOR = 5f
+
+        /**
+         * Where the items lie when they are all in the first room: in a row below the box, the
+         * machine gun under its gap, each far enough from the guards that picking it up wakes none.
+         */
+        private val FIRST_ROOM_X = floatArrayOf(11.5f, 15.5f, 19.5f)
+        private const val FIRST_ROOM_Y = 16.5f
         private const val GUARD_X = 4.5f
         private const val FIRST_ROBOTS = 3
         private const val MOST_ROBOTS = 8

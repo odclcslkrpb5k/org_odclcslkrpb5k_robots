@@ -141,3 +141,30 @@ hold() { adb shell input swipe "$1" "$2" "$1" "$2" "$3"; }
 # A room tile's centre on the screen: tiles are 61.935 px (1920 / 31), the room 11.6 px down.
 tile_x() { awk -v t="$1" 'BEGIN { printf "%d", t * 1920 / 31 }'; }
 tile_y() { awk -v t="$1" 'BEGIN { printf "%d", 11.6 + t * 1920 / 31 }'; }
+
+# True when any pixel in the box (x1,y1)-(x2,y2), every 3 px, is bright (red + green + blue > 400):
+# steel, cyan or white drawn there, which neither the black floor nor the blue wall (187) is. For
+# things that bob or shake.
+lit_area() {
+  fresh
+  local x y r g b
+  for ((y = $2; y <= $4; y += 3)); do
+    for ((x = $1; x <= $3; x += 3)); do
+      read -r r g b <<<"$(pixel "$x" "$y")"
+      [ $((r + g + b)) -gt 400 ] && return 0
+    done
+  done
+  return 1
+}
+
+# True when any pixel on row y between x1 and x2 is within 40 of the color r g b.
+in_row() {
+  fresh
+  local x r g b
+  for ((x = $2; x <= $3; x += 1)); do
+    read -r r g b <<<"$(pixel "$x" "$1")"
+    [ $((r > $4 ? r - $4 : $4 - r)) -le 40 ] && [ $((g > $5 ? g - $5 : $5 - g)) -le 40 ] &&
+      [ $((b > $6 ? b - $6 : $6 - b)) -le 40 ] && return 0
+  done
+  return 1
+}

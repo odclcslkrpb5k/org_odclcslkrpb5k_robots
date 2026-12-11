@@ -90,9 +90,12 @@ data class World(
         get() = robots.count { !it.standing }
 
     fun step(input: Input): World {
-        if (leftBy != null) return copy(tick = tick + 1)
+        if (leftBy != null) return copy(tick = tick + 1, picked = null)
         val z = zappedAt
-        if (z != null) return if (tick - z >= ZAP_TICKS) respawn() else copy(tick = tick + 1)
+        if (z != null) {
+            return if (tick - z >= ZAP_TICKS) respawn().copy(picked = null)
+            else copy(tick = tick + 1, picked = null)
+        }
         val start = copy(picked = null)
         return start
             .walk(input.walkTo)
