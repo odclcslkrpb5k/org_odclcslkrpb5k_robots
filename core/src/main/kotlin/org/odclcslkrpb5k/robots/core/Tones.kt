@@ -2,7 +2,6 @@ package org.odclcslkrpb5k.robots.core
 
 import kotlin.math.PI
 import kotlin.math.sin
-import kotlin.random.Random
 
 /** A game sound, as 16-bit mono samples at [Tones.RATE]. */
 class Tone(val name: String, val samples: ShortArray)
@@ -14,9 +13,6 @@ enum class Wave {
 
     /** A buzz: odd harmonics, square-ish but soft-edged, so it never clicks. */
     BUZZ,
-
-    /** A hiss: random samples, smoothed so it never clicks. */
-    HISS,
 }
 
 /**
@@ -42,12 +38,9 @@ object Tones {
             ),
         )
 
-    /** A robot pops like a balloon: a puff of hiss and a quick squeak up. */
+    /** A robot pops like a balloon: a sharp pok, then a quick squeak up (bwiop). */
     val POP: Tone =
-        Tone(
-            "pop",
-            notes(listOf(Note(0.0, 0.04, wave = Wave.HISS), Note(700.0, 0.07, to = 1300.0))),
-        )
+        Tone("pop", notes(listOf(Note(1100.0, 0.03, to = 350.0), Note(700.0, 0.07, to = 1300.0))))
 
     /** Her shot: a pew, sliding down. */
     val SHOT: Tone = Tone("shot", notes(listOf(Note(1300.0, 0.09, to = 600.0))))
@@ -96,13 +89,11 @@ object Tones {
 
     private fun notes(notes: List<Note>): ShortArray {
         val out = ShortArray(notes.sumOf { (it.seconds * RATE).toInt() })
-        val random = Random(HISS_SEED)
         var at = 0
         for (note in notes) {
             val n = (note.seconds * RATE).toInt()
             val fade = minOf((FADE_SECONDS * RATE).toInt(), n / 2)
             var phase = 0.0
-            var hiss = 0.0
             for (i in 0 until n) {
                 val envelope = minOf(1.0, i.toDouble() / fade, (n - 1 - i).toDouble() / fade)
                 val t = i.toDouble() / RATE
@@ -115,10 +106,6 @@ object Tones {
                     when (note.wave) {
                         Wave.SINE -> sin(phase)
                         Wave.BUZZ -> buzz(phase, hertz)
-                        Wave.HISS -> {
-                            hiss += (random.nextDouble(-1.0, 1.0) - hiss) * HISS_SMOOTH
-                            (hiss * HISS_GAIN).coerceIn(-1.0, 1.0)
-                        }
                     }
                 out[at + i] = (value * envelope * PEAK * Short.MAX_VALUE).toInt().toShort()
             }
@@ -140,9 +127,6 @@ object Tones {
     private const val FADE_SECONDS = 0.006
     private const val BUSY = 3
     private const val WOBBLE_HERTZ = 12.0
-    private const val HISS_SEED = 7L
-    private const val HISS_SMOOTH = 0.15
-    private const val HISS_GAIN = 1.6
     private const val BUZZ_SCALE = 1.2
     private const val BUZZ_TOP = 2_000.0
     private const val BUZZ_LAST = 7

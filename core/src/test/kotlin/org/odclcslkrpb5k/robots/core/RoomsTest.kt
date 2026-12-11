@@ -86,6 +86,43 @@ class RoomsTest :
             }
         }
 
+        "no part of a room's floor is sealed off: every open tile is somewhere she can walk" {
+            checkAll(20, Arb.long()) { seed ->
+                val grid = Grid.make(seed)
+                for (c in cells.filter { it != Grid.START }) {
+                    val room = Room.make(seed, c, grid.doors(c))
+                    // Her body's middle can come within a tile of every open tile: flood from a
+                    // door
+                    // with her footprint, the same way robots' placement and her walking see it.
+                    val start = Room.entry(room.doors.first())
+                    val reached = mutableSetOf(start.x.toInt() to start.y.toInt())
+                    val queue = ArrayDeque(reached.toList())
+                    fun fits(x: Int, y: Int) =
+                        x in 0 until Room.COLS &&
+                            y in 0 until Room.ROWS &&
+                            !room.touches(x + 0.5f, y + 0.5f, World.PLAYER_HW, World.PLAYER_HH)
+                    while (queue.isNotEmpty()) {
+                        val (x, y) = queue.removeFirst()
+                        for ((dx, dy) in listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)) {
+                            val n = x + dx to y + dy
+                            if (n !in reached && fits(n.first, n.second)) {
+                                reached += n
+                                queue.addLast(n)
+                            }
+                        }
+                    }
+                    for (y in 1 until Room.ROWS - 1) for (x in 1 until Room.COLS - 1) {
+                        if (room.wall(x, y)) continue
+                        val near =
+                            (-1..1).any { dx ->
+                                (-1..1).any { dy -> (x + dx to y + dy) in reached }
+                            }
+                        check(near) { "seed $seed, $c: tile ($x, $y) is sealed off" }
+                    }
+                }
+            }
+        }
+
         "a room is made the same every time from its seed and place" {
             checkAll(Arb.long(), Arb.int(0, Grid.SIZE - 1), Arb.int(0, Grid.SIZE - 1)) { seed, x, y
                 ->

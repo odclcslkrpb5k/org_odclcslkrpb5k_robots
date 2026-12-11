@@ -71,7 +71,7 @@ object Sprites {
             ),
         )
 
-    /** The player mid-stride, one way. */
+    /** The player mid-step: the left foot lifted, the left arm forward. */
     val PLAYER_STEP_A: Sprite =
         Sprite(
             "player_step_a",
@@ -82,20 +82,20 @@ object Sprites {
                 "...WWW..",
                 "....W...",
                 ".WWWWWW.",
+                "W.WWWW..",
                 "W.WWWW.W",
-                "W.WWWW.W",
-                "W.WWWW.W",
+                "..WWWW.W",
                 "..WWWW..",
                 "..W..W..",
-                "..W...W.",
-                ".W....W.",
-                ".W.....W",
-                "W......W",
-                "WW.....W",
+                "..W..W..",
+                ".WW..W..",
+                ".....W..",
+                ".....W..",
+                ".....WW.",
             ),
         )
 
-    /** The player mid-stride, the other way. */
+    /** The player mid-step: the right foot lifted, the right arm forward. */
     val PLAYER_STEP_B: Sprite =
         Sprite(
             "player_step_b",
@@ -106,16 +106,16 @@ object Sprites {
                 "...WWW..",
                 "....W...",
                 ".WWWWWW.",
+                "..WWWW.W",
                 "W.WWWW.W",
-                "W.WWWW.W",
-                "W.WWWW.W",
+                "W.WWWW..",
                 "..WWWW..",
                 "..W..W..",
-                ".W...W..",
-                ".W....W.",
-                "W.....W.",
-                "W......W",
-                "W.....WW",
+                "..W..W..",
+                "..W..WW.",
+                "..W.....",
+                "..W.....",
+                ".WW.....",
             ),
         )
 

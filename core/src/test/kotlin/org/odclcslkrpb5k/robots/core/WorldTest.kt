@@ -216,6 +216,16 @@ class WorldTest :
             w.popped shouldBe 1
         }
 
+        "a shot pops a robot wherever it touches the robot's picture, head to feet" {
+            for ((dx, dy) in listOf(0.7f to 0f, -0.7f to 0f, 0f to 0.95f, 0f to -0.95f)) {
+                val robot = Robot(15.5f, 9.5f, Paint.GREEN)
+                // A shot just inside the robot's picture edge, moving past along it.
+                val shot = Shot(robot.x + dx - 0.1f, robot.y + dy, 0.1f, 0f, PLAYER)
+                val w = bare(listOf(robot)).copy(shots = listOf(shot)).step(Input())
+                check(!w.robots.single().standing) { "a shot at ($dx, $dy) from the middle missed" }
+            }
+        }
+
         "a robot that walks into a wall pops, and scores her nothing" {
             // She stands beyond a wall stub from the robot's point of view: a wall right in its
             // way.

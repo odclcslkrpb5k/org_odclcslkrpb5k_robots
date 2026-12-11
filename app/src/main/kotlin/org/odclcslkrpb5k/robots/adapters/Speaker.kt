@@ -3,16 +3,18 @@ package org.odclcslkrpb5k.robots.adapters
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Handler
+import android.os.HandlerThread
 import android.util.Log
 import org.odclcslkrpb5k.robots.core.Tone
 import org.odclcslkrpb5k.robots.core.Tones
 
 /**
- * Plays the game's [Tones], each from static tracks loaded once ([Tones.voices] of them), so
- * playing one is immediate and allocates nothing. A track still sounding is never stopped: cutting
- * a wave mid-cycle clicks, and quick hops crackled. A sound asked for while every copy of it is
- * sounding is skipped. A sound that cannot be set up is logged and stays silent: the game never
- * stops for its sounds. Main thread.
+ * Plays the game's [Tones], each from static tracks loaded once ([Tones.voices] of them), on a
+ * thread of its own so the game never waits for a sound. A track still sounding is never stopped
+ * (cutting a wave mid-cycle clicks); a sound asked for while every copy of it is sounding is
+ * skipped. A sound that cannot be set up is logged and stays silent: the game never stops for its
+ * sounds. Made on the main thread.
  */
 class Speaker {
     /** A track and its length: a static track's state stays "playing" after its last sample. */
@@ -28,7 +30,19 @@ class Speaker {
             List(Tones.voices(t)) { load(t) }.filterNotNull().map { Voice(it, t.samples.size) }
         }
 
+    /**
+     * Starting a track can block for a moment, and the game loop must not wait on it (a shot's pop
+     * was drawn late, the robot still standing): every play happens on this thread of its own.
+     */
+    private val thread = HandlerThread("sounds").apply { start() }
+    private val sounds = Handler(thread.looper)
+
+    /** Plays [tone] soon, on the sounds thread; returns at once. */
     fun play(tone: Tone) {
+        sounds.post { start(tone) }
+    }
+
+    private fun start(tone: Tone) {
         val voice = voices[tone]?.firstOrNull { !it.sounding } ?: return
         val track = voice.track
         try {
@@ -41,8 +55,12 @@ class Speaker {
         }
     }
 
+    /** Lets every track go, after any play still waiting, then ends the sounds thread. */
     fun release() {
-        voices.values.flatten().forEach { it.track.release() }
+        sounds.post {
+            voices.values.flatten().forEach { it.track.release() }
+            thread.quitSafely()
+        }
     }
 
     private fun load(tone: Tone): AudioTrack? =

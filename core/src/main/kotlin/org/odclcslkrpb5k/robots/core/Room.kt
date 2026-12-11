@@ -41,7 +41,8 @@ class Room internal constructor(private val walls: BooleanArray, val doors: Set<
 
     /**
      * Whether the player can walk between every pair of doors (and from [also], when given), with a
-     * tile to spare on every side of her: the room's proof that it can be played.
+     * tile to spare on every side of her, and reach all of the room's floor: no corner of it is
+     * sealed off (a robot there could never be reached). The room's proof that it can be played.
      */
     fun walkable(also: Point? = null): Boolean {
         val starts = doors.map { entry(it) } + listOfNotNull(also)
@@ -59,7 +60,21 @@ class Room internal constructor(private val walls: BooleanArray, val doors: Set<
                 }
             }
         }
-        return cells.all { it in reached }
+        return cells.all { it in reached } && reaches(reached)
+    }
+
+    /**
+     * Every open tile inside the room lies under her body, or the tile spare round it, somewhere.
+     */
+    private fun reaches(spots: Set<Spot>): Boolean {
+        val covered = BooleanArray(COLS * ROWS)
+        for (s in spots) {
+            for (ty in s.y - 1..s.y + 2) for (tx in s.x - 1..s.x + 1) covered[ty * COLS + tx] = true
+        }
+        for (y in 1 until ROWS - 1) for (x in 1 until COLS - 1) {
+            if (!wall(x, y) && !covered[y * COLS + x]) return false
+        }
+        return true
     }
 
     /** A spot for the player: column [x], rows [y] and y + 1. */

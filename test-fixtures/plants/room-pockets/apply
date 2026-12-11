@@ -1,0 +1,1 @@
+sed -i 's/return cells.all { it in reached } \&\& reaches(reached)/return cells.all { it in reached }/' core/src/main/kotlin/org/odclcslkrpb5k/robots/core/Room.kt

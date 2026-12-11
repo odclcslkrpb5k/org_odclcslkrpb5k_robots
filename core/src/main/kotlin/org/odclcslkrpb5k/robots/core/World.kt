@@ -180,7 +180,7 @@ data class World(
                     val r = robotsNow[j]
                     r.standing &&
                         j != s.by &&
-                        inside(Point(moved.x, moved.y), r.x, r.y, ROBOT_HW, ROBOT_HH)
+                        inside(Point(moved.x, moved.y), r.x, r.y, HIT_HW, HIT_HH)
                 }
             if (hit == null) return@mapNotNull moved
             robotsNow = robotsNow.toMutableList().also { it[hit] = it[hit].copy(poppedAt = tick) }
@@ -268,6 +268,10 @@ data class World(
         const val PLAYER_HH: Float = Room.PLAYER_HALF_H
         const val ROBOT_HW: Float = 0.6f
         const val ROBOT_HH: Float = 0.85f
+
+        /** Where a shot hits a robot: all of its picture, so a shot seen to touch one pops it. */
+        const val HIT_HW: Float = 0.75f
+        const val HIT_HH: Float = 1f
         private const val HASH_A = 2_654_435_761L
         private const val HASH_B = 40_503
 
